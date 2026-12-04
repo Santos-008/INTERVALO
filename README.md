@@ -203,4 +203,4 @@ Bloqueio não instantâneo: depende do polling, SSH, AP e accounting. A perda de
 
 Projeto de iniciativa própria, desenvolvido por um profissional de suporte interno de TI para auxiliar a operação e o controle de um ambiente empresarial. O trabalho foi conduzido com assistência de IA generativa, incluindo levantamento de requisitos, integração, diagnóstico, testes e implantação. A publicação desta edição descaracterizada foi autorizada.
 
-A disponibilidade pública do código não implica domínio público nem concessão automática de licença de código aberto. A licença de distribuição ainda não foi definida. Componentes e modelos derivados de terceiros permanecem sujeitos às respectivas licenças; a revisão de proveniência dos modelos FreeRADIUS deve ser concluída antes da distribuição.
+O código original do INTERVALO é disponibilizado sob a licença MIT. Os componentes de terceiros e os modelos derivados do FreeRADIUS permanecem sujeitos às respectivas licenças. Consulte os arquivos [LICENSE](LICENSE) e [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) para informações adicionais sobre licenciamento e atribuição.

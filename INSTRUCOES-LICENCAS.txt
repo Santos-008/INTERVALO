@@ -1,1 +1,0 @@
-Extraia na raiz do INTERVALO, substituindo os quatro modelos e o THIRD_PARTY_NOTICES.md. Mantenha o LICENSE MIT da raiz. Antes do commit, obtenha o COPYRIGHT integral upstream conforme orientacao na conversa e confirme a origem dos modelos. Este arquivo de instrucoes nao precisa ser publicado.
