@@ -1,3 +1,11 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 1999-2021 The FreeRADIUS Server Project
+# Adapted configuration for INTERVALO. Public revision: 2026-12-04.
+# Changes: Condensed virtual server; REST authorization and Session-Timeout checks.
+# Upstream reference (exact original version unconfirmed):
+# https://github.com/FreeRADIUS/freeradius-server/blob/release_3_2_5/raddb/sites-available/inner-tunnel
+# See freeradius/LICENSE and freeradius/COPYRIGHT.
+
 server inner-tunnel {
 listen {
        ipaddr = 127.0.0.1

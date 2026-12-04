@@ -1,3 +1,11 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 1999-2021 The FreeRADIUS Server Project
+# Adapted configuration for INTERVALO. Public revision: 2026-12-04.
+# Changes: Condensed configuration; PEAP default, certificate placeholders and TLS version settings.
+# Upstream reference (exact original version unconfirmed):
+# https://github.com/FreeRADIUS/freeradius-server/blob/release_3_2_5/raddb/mods-available/eap
+# See freeradius/LICENSE and freeradius/COPYRIGHT.
+
 eap {
 	default_eap_type = peap
 	timer_expire = 60

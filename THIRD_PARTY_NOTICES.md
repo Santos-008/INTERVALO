@@ -41,7 +41,7 @@ Referências upstream (versão de referência 3.2.5):
 - [COPYRIGHT](https://github.com/FreeRADIUS/freeradius-server/blob/release_3_2_5/COPYRIGHT)
 - [LICENSE — GNU GPL v2](https://github.com/FreeRADIUS/freeradius-server/blob/release_3_2_5/LICENSE)
 
-A versão exata de origem de cada modelo não foi confirmada. Antes da distribuição pública, devem ser confirmadas a procedência, preservados os avisos upstream aplicáveis, incluído o texto integral da GPL v2 e identificadas as alterações e suas datas nos arquivos derivados. O presente aviso não substitui essas obrigações.
+A comparação com os modelos upstream 3.2.5 identificou correspondências estruturais e de diretivas nos quatro arquivos. A versão exata utilizada originalmente não está comprovada. Os modelos são distribuídos conservadoramente sob GPL-2.0-only, com avisos de modificação datados de 2026-12-04 (data da revisão pública), referências upstream e texto integral da licença em `freeradius/LICENSE`. O arquivo `freeradius/COPYRIGHT` identifica a atribuição geral upstream e a fonte oficial. A MIT não se aplica a esses quatro modelos. Antes de redistribuir, confirme se a versão originalmente utilizada contém avisos adicionais que precisem ser preservados.
 
 Os demais scripts e modelos de integração da pasta `freeradius/` seguem a MIT na medida em que sejam material original do INTERVALO.
 
