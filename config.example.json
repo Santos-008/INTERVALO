@@ -1,0 +1,11 @@
+{
+  "modo": "producao",
+  "api_host": "IP_DA_API_WINDOWS",
+  "api_port": 8765,
+  "radius_host": "IP_DO_SERVIDOR_RADIUS",
+  "radius_user": "adminradius",
+  "ap_user": "SEU_USUARIO_SSH",
+  "aps": {"IP_DO_AP_1": "AP 1", "IP_DO_AP_2": "AP 2"},
+  "vbox": "C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe",
+  "vm_name": "INTERVALO-RADIUS"
+}

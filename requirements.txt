@@ -1,0 +1,7 @@
+Flask>=3.1,<4
+Werkzeug>=3.1,<4
+waitress>=3,<4
+paramiko>=3.5,<6
+keyring>=25,<26
+psutil>=6,<8
+openpyxl>=3.1,<4

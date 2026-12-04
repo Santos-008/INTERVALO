@@ -1,0 +1,11 @@
+[Unit]
+Description=Agendamento diario do backup SQLite FreeRADIUS
+
+[Timer]
+OnCalendar=*-*-* 23:55:00 America/Sao_Paulo
+Persistent=true
+AccuracySec=1s
+Unit=backup-radius-diario.service
+
+[Install]
+WantedBy=timers.target

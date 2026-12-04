@@ -1,0 +1,92 @@
+#!/usr/bin/python3
+
+import os
+import re
+import sqlite3
+import time
+from pathlib import Path
+from datetime import datetime, timezone
+from contextlib import closing
+
+BANCO = Path("/var/lib/freeradius/sql/radius.db")
+DESTINO = Path("/var/backups/unify-radius/diarios")
+RETENCAO_DIAS = 30
+
+
+def executar_backup():
+    os.umask(0o077)
+
+    agora = datetime.now(timezone.utc)
+
+    nome = agora.strftime(
+        "radius-diario-%Y%m%d-%H%M%S-%f.db"
+    )
+
+    arquivo = DESTINO / nome
+    temporario = DESTINO / (nome + ".tmp")
+
+    try:
+        with closing(sqlite3.connect(
+            BANCO.as_uri() + "?mode=ro",
+            uri=True,
+            timeout=10
+        )) as origem:
+
+            with closing(sqlite3.connect(
+                temporario,
+                timeout=10
+            )) as copia:
+
+                origem.backup(
+                    copia,
+                    pages=100,
+                    sleep=0.1
+                )
+
+                integridade = copia.execute(
+                    "PRAGMA integrity_check"
+                ).fetchall()
+
+                if integridade != [("ok",)]:
+                    raise RuntimeError(
+                        "Falha na integridade do backup"
+                    )
+
+                copia.commit()
+
+        os.chmod(temporario, 0o600)
+        os.replace(temporario, arquivo)
+
+        print(
+            f"[BACKUP OK] {arquivo} | "
+            f"{arquivo.stat().st_size} bytes",
+            flush=True
+        )
+
+    finally:
+        temporario.unlink(missing_ok=True)
+
+    limite = time.time() - RETENCAO_DIAS * 86400
+
+    for antigo in DESTINO.iterdir():
+
+        if not re.fullmatch(
+            r"radius-diario-\d{8}-\d{6}-\d{6}\.db",
+            antigo.name
+        ):
+            continue
+
+        if antigo.is_symlink() or not antigo.is_file():
+            continue
+
+        if antigo.stat().st_mtime < limite:
+            antigo.unlink()
+
+            print(
+                f"[RETENCAO] Removido: {antigo.name}",
+                flush=True
+            )
+
+
+if __name__ == "__main__":
+    executar_backup()

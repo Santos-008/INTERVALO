@@ -1,0 +1,10 @@
+client ap1 {
+    ipaddr = IP_DO_AP_1
+    secret = SUA_CHAVE_RADIUS_AQUI
+    require_message_authenticator = yes
+}
+client ap2 {
+    ipaddr = IP_DO_AP_2
+    secret = SUA_CHAVE_RADIUS_AQUI
+    require_message_authenticator = yes
+}

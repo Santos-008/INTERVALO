@@ -1,0 +1,13 @@
+[Unit]
+Description=Backup diario do SQLite do FreeRADIUS
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0077
+ExecStart=/usr/local/sbin/backup-radius-diario
+TimeoutStartSec=120
+NoNewPrivileges=true
+PrivateTmp=true

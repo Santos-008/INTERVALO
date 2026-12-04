@@ -1,0 +1,290 @@
+#!/usr/bin/python3
+
+import json
+import sys
+import re
+import sqlite3
+import os
+import fcntl
+
+from pathlib import Path
+from datetime import datetime, timezone
+
+BANCO = Path("/var/lib/freeradius/sql/radius.db")
+BACKUP = Path("/var/backups/unify-radius/funcionarios")
+RESERVADOS = ("teste01", "teste02", "default")
+
+os.umask(0o077)
+
+
+def consultar(conexao, usuario):
+    registros = conexao.execute(
+        """
+        SELECT attribute, op, value
+        FROM radcheck
+        WHERE username = ?
+        """,
+        (usuario,)
+    ).fetchall()
+
+    if not registros:
+        return None
+
+    senhas = [
+        valor for atributo, op, valor in registros
+        if atributo == "Cleartext-Password" and op == ":="
+    ]
+
+    bloqueios = [
+        valor for atributo, op, valor in registros
+        if atributo == "Auth-Type"
+        and op == ":=" and valor == "Reject"
+    ]
+
+    if (
+        len(senhas) != 1
+        or len(bloqueios) > 1
+        or len(registros) != len(senhas) + len(bloqueios)
+    ):
+        raise ValueError("Credenciais inconsistentes")
+
+    return {
+        "senha": senhas[0],
+        "ativo": not bloqueios
+    }
+
+
+def criar_backup():
+    instante = datetime.now(timezone.utc).strftime(
+        "%Y%m%d-%H%M%S-%f"
+    )
+
+    destino = BACKUP / f"radius-{instante}.db"
+
+    with sqlite3.connect(
+        f"file:{BANCO}?mode=ro", uri=True
+    ) as origem:
+        with sqlite3.connect(destino) as copia:
+            origem.backup(copia)
+
+            integridade = copia.execute(
+                "PRAGMA integrity_check"
+            ).fetchone()[0]
+
+            if integridade != "ok":
+                raise RuntimeError("Backup inconsistente")
+
+    os.chmod(destino, 0o600)
+    limpar_backups_antigos()
+
+
+def limpar_backups_antigos():
+    try:
+        limite = datetime.now(timezone.utc).timestamp() - 30 * 86400
+
+        for arquivo in BACKUP.iterdir():
+            if not re.fullmatch(
+                r"radius-\d{8}-\d{6}-\d{6}\.db",
+                arquivo.name
+            ):
+                continue
+
+            try:
+                if (
+                    not arquivo.is_symlink()
+                    and arquivo.is_file()
+                    and arquivo.stat().st_mtime < limite
+                ):
+                    arquivo.unlink()
+            except OSError:
+                print("Falha na limpeza de backup", file=sys.stderr)
+
+    except OSError:
+        print("Falha na retencao de backups", file=sys.stderr)
+
+
+def main():
+    entrada = sys.stdin.buffer.readline(8193)
+
+    if len(entrada) > 8192:
+        raise ValueError("Requisicao muito grande")
+
+    dados = json.loads(entrada)
+
+    if not isinstance(dados, dict):
+        raise ValueError("Requisicao invalida")
+
+    acao = dados.get("acao")
+
+    with open(BACKUP / "gerenciamento.lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+
+        with sqlite3.connect(
+            f"file:{BANCO}?mode=rw",
+            uri=True,
+            timeout=5
+        ) as conexao:
+
+            if acao in ("status", "consultar"):
+                conexao.execute("PRAGMA query_only = ON")
+                conexao.execute("BEGIN")
+            else:
+                conexao.execute("BEGIN IMMEDIATE")
+
+            if acao == "status":
+                usuarios = conexao.execute(
+                    """
+                    SELECT DISTINCT username
+                    FROM radcheck
+                    WHERE username NOT IN (
+                        'teste01', 'teste02', 'default'
+                    )
+                    """
+                ).fetchall()
+
+                ativos = sum(
+                    consultar(conexao, u[0])["ativo"]
+                    for u in usuarios
+                )
+
+                return {
+                    "ok": True,
+                    "total": len(usuarios),
+                    "ativos": ativos
+                }
+
+            usuario = dados.get("usuario", "")
+
+            if (
+                not isinstance(usuario, str)
+                or not re.fullmatch(
+                    r"[a-z0-9]+(?:\.[a-z0-9]+)*",
+                    usuario
+                )
+                or len(usuario) > 80
+                or usuario in RESERVADOS
+            ):
+                raise ValueError("Usuario invalido ou reservado")
+
+            registro = consultar(conexao, usuario)
+
+            if acao == "consultar":
+                return {
+                    "ok": True,
+                    "existe": registro is not None,
+                    "ativo": registro["ativo"]
+                    if registro else None
+                }
+
+            if acao not in (
+                "cadastrar",
+                "desativar",
+                "reativar",
+                "redefinir"
+            ):
+                raise ValueError("Operacao nao autorizada")
+
+            if acao == "cadastrar" and registro:
+                raise ValueError("Usuario existente")
+
+            if acao != "cadastrar" and not registro:
+                raise ValueError("Usuario inexistente")
+
+            if acao in ("cadastrar", "redefinir"):
+                senha = dados.get("senha", "")
+
+                if (
+                    not isinstance(senha, str)
+                    or not re.fullmatch(
+                        r"[A-Za-z0-9!@#%&*()_+=.,:;?/-]{8,64}",
+                        senha
+                    )
+                ):
+                    raise ValueError(
+                        "Senha fora do formato permitido"
+                    )
+
+            if acao == "desativar" and not registro["ativo"]:
+                return {"ok": True, "alterado": False}
+
+            if acao == "reativar" and registro["ativo"]:
+                return {"ok": True, "alterado": False}
+
+            if (
+                acao == "redefinir"
+                and senha == registro["senha"]
+            ):
+                return {"ok": True, "alterado": False}
+
+            criar_backup()
+
+            if acao == "cadastrar":
+                conexao.execute(
+                    """
+                    INSERT INTO radcheck
+                    (username, attribute, op, value)
+                    VALUES (?, 'Cleartext-Password', ':=', ?)
+                    """,
+                    (usuario, senha)
+                )
+
+            elif acao == "redefinir":
+                conexao.execute(
+                    """
+                    UPDATE radcheck
+                    SET value = ?
+                    WHERE username = ?
+                    AND attribute = 'Cleartext-Password'
+                    """,
+                    (senha, usuario)
+                )
+
+            elif acao == "desativar":
+                conexao.execute(
+                    """
+                    INSERT INTO radcheck
+                    (username, attribute, op, value)
+                    VALUES (?, 'Auth-Type', ':=', 'Reject')
+                    """,
+                    (usuario,)
+                )
+
+            elif acao == "reativar":
+                conexao.execute(
+                    """
+                    DELETE FROM radcheck
+                    WHERE username = ?
+                    AND attribute = 'Auth-Type'
+                    AND op = ':='
+                    AND value = 'Reject'
+                    """,
+                    (usuario,)
+                )
+
+            consultar(conexao, usuario)
+
+            conexao.commit()
+
+            return {"ok": True, "alterado": True}
+
+
+if __name__ == "__main__":
+    try:
+        resultado = main()
+
+    except ValueError as erro:
+        resultado = {
+            "ok": False,
+            "erro": str(erro)
+            if type(erro) is ValueError
+            else "Requisicao invalida"
+        }
+
+    except Exception:
+        resultado = {
+            "ok": False,
+            "erro": "Falha interna"
+        }
+
+    print(json.dumps(resultado, ensure_ascii=True))
+    sys.exit(0 if resultado.get("ok") else 1)

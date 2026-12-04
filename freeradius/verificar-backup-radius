@@ -1,0 +1,164 @@
+#!/usr/bin/python3
+
+import json
+import re
+import sqlite3
+import subprocess
+from pathlib import Path
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+from contextlib import closing
+
+DESTINO = Path("/var/backups/unify-radius/diarios")
+
+TIMER = "backup-radius-diario.timer"
+SERVICO = "backup-radius-diario.service"
+
+FUSO = ZoneInfo("America/Sao_Paulo")
+TOLERANCIA_MINUTOS = 65
+
+
+def systemctl(unidade, propriedade):
+
+    resultado = subprocess.run(
+        [
+            "/usr/bin/systemctl",
+            "show",
+            unidade,
+            "--property=" + propriedade,
+            "--value"
+        ],
+        capture_output=True,
+        text=True,
+        timeout=3,
+        check=True
+    )
+
+    return resultado.stdout.strip()
+
+
+def verificar():
+
+    agora = datetime.now(FUSO)
+    referencia = agora - timedelta(minutes=TOLERANCIA_MINUTOS)
+    prazo = referencia.replace(hour=23, minute=55, second=0, microsecond=0)
+
+    if referencia < prazo:
+        prazo -= timedelta(days=1)
+
+    timer_estado = systemctl(TIMER, "ActiveState")
+    timer_habilitado = systemctl(TIMER, "UnitFileState")
+    timer_proximo = systemctl(TIMER, "NextElapseUSecRealtime")
+
+    servico_estado = systemctl(SERVICO, "ActiveState")
+    servico_resultado = systemctl(SERVICO, "Result")
+
+    if timer_estado != "active":
+        return "Indisponivel", "Timer de backup inativo"
+
+    if timer_habilitado != "enabled":
+        return "Indisponivel", "Timer nao habilitado"
+
+    if timer_proximo in ("", "n/a", "0"):
+        return "Indisponivel", "Proxima execucao nao agendada"
+
+    if servico_resultado != "success":
+        return (
+            "Indisponivel",
+            f"Falha no servico: {servico_resultado}"
+        )
+
+    arquivos = [
+        arquivo
+        for arquivo in DESTINO.iterdir()
+        if re.fullmatch(
+            r"radius-diario-\d{8}-\d{6}-\d{6}\.db",
+            arquivo.name
+        )
+        and not arquivo.is_symlink()
+        and arquivo.is_file()
+    ]
+
+    if not arquivos:
+        return "Indisponivel", "Nenhum backup localizado"
+
+    ultimo = max(
+        arquivos,
+        key=lambda arquivo: arquivo.stat().st_mtime
+    )
+
+    dados = ultimo.stat()
+
+    data_backup = datetime.fromtimestamp(
+        dados.st_mtime,
+        FUSO
+    )
+
+    if data_backup > agora:
+        return "Nao verificado", "Data do backup no futuro"
+
+    if dados.st_size == 0:
+        return "Indisponivel", "Arquivo de backup vazio"
+
+    with closing(sqlite3.connect(
+        ultimo.as_uri() + "?mode=ro&immutable=1",
+        uri=True,
+        timeout=3
+    )) as conexao:
+
+        integridade = conexao.execute(
+            "PRAGMA integrity_check"
+        ).fetchall()
+
+        if integridade != [("ok",)]:
+            return (
+                "Indisponivel",
+                "Falha na integridade do backup"
+            )
+
+        conexao.execute(
+            "SELECT COUNT(*) FROM radcheck"
+        ).fetchone()
+
+        conexao.execute(
+            "SELECT COUNT(*) FROM radreply"
+        ).fetchone()
+
+    detalhe = (
+        f"{data_backup:%d/%m/%Y %H:%M:%S}; "
+        f"{dados.st_size / 1024:.0f} KiB; "
+        "integridade OK; timer ativo"
+    )
+
+    if data_backup < prazo:
+        return (
+            "Indisponivel",
+            "Backup atrasado; " + detalhe
+        )
+
+    if servico_estado in ("activating", "active"):
+        detalhe += "; backup em execucao"
+
+    return "Operacional", detalhe
+
+
+if __name__ == "__main__":
+
+    try:
+        estado, detalhe = verificar()
+
+    except sqlite3.Error:
+        estado = "Indisponivel"
+        detalhe = "Falha na leitura ou estrutura do backup"
+
+    except Exception as erro:
+        estado = "Nao verificado"
+        detalhe = (
+            "Falha na verificacao: "
+            + type(erro).__name__
+        )
+
+    print(json.dumps({
+        "estado": estado,
+        "detalhe": detalhe
+    }, ensure_ascii=True))

@@ -1,0 +1,28 @@
+rest controle_wifi {
+    connect_uri = "http://IP_DA_API:8765"
+
+    post-auth {
+        uri = "${..connect_uri}/saldo?usuario=%{urlquote:%{User-Name}}&mac=%{urlquote:%{outer.request:Calling-Station-Id}}"
+        method = "get"
+        timeout = 3.0
+        force_to = "json"
+    }
+
+    accounting {
+        uri = "${..connect_uri}/accounting"
+        method = "post"
+        body = "json"
+        timeout = 3.0
+        force_to = "plain"
+    }
+
+    pool {
+        start = 0
+        min = 0
+        max = 10
+        spare = 1
+        uses = 0
+        lifetime = 0
+        idle_timeout = 60
+    }
+}

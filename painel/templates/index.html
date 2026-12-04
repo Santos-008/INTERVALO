@@ -1,0 +1,289 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>INTERVALO | Painel Administrativo</title>
+
+    <link rel="stylesheet" href="/static/css/style.css">
+
+    <script src="/static/js/script.js" defer></script>
+<meta name="csrf-token" content="{{ session.csrf }}">
+</head>
+<body>
+
+    <aside class="sidebar">
+
+        <div class="marca">
+            <h1>INTERVALO</h1>
+            <span>Gerenciamento de acesso</span>
+        </div>
+
+        <span class="menu-titulo">GERENCIAMENTO</span>
+
+        <nav>
+            <button class="menu ativo" data-pagina="dashboard">
+                Visão geral
+            </button>
+
+            <button class="menu" data-pagina="funcionarios">
+                Funcionários
+            </button>
+
+            <button class="menu" data-pagina="relatorios">
+                Relatórios
+            </button>
+
+            <button class="menu" data-pagina="infraestrutura">
+                Infraestrutura
+            </button>
+
+            <button class="menu" data-pagina="alertas">
+                Alertas
+            </button>
+
+            <button class="menu" data-pagina="configuracoes">
+                Configurações
+            </button>
+        </nav>
+
+        <div class="sidebar-rodape">
+            <strong>INTERVALO{% if demo %} — DEMONSTRAÇÃO{% endif %}</strong>
+            <span>Tecnologia da Informação</span>
+            <span>INTERVALO | Public Edition</span>
+        </div>
+
+    </aside>
+
+    <main>
+
+        <header class="topbar">
+            <div>
+                <h2 id="titulo-pagina">Visão geral</h2>
+                <p>Central de gerenciamento da rede INTERVALO</p>
+            </div>
+
+            <div class="status-servidor">
+                <span id="indicador-status"></span>
+                <span id="status-servidor">Verificando...</span>
+            </div>
+        <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="acao-rel">Sair</button></form>
+        </header>
+
+        <div id="aviso-erro" class="aviso" hidden></div>
+
+        <section id="dashboard" class="pagina">
+
+            <div class="cabecalho-secao">
+                <h3>Resumo de hoje</h3>
+                <span id="data-atualizacao">Carregando...</span>
+            </div>
+
+            <div class="indicadores">
+
+                <article class="card">
+                    <span>Funcionários cadastrados</span>
+                    <strong id="total-funcionarios">--</strong>
+                    <small>Total de registros</small>
+                </article>
+
+                <article class="card">
+                    <span>Sessões abertas</span>
+                    <strong id="total-conectados" class="verde">--</strong>
+                    <small>Funcionários com sessão registrada</small>
+                </article>
+
+                <article class="card">
+                    <span>Utilizaram hoje</span>
+                    <strong id="total-utilizaram">--</strong>
+                    <small>Funcionários com consumo diário</small>
+                </article>
+
+                <article class="card">
+                    <span>Saldo esgotado</span>
+                    <strong id="total-esgotados" class="vermelho">--</strong>
+                    <small>Limite diário atingido</small>
+                </article>
+
+                <article class="card">
+                    <span>Consumo acumulado</span>
+                    <strong id="consumo-total">--</strong>
+                    <small>Tempo total utilizado hoje</small>
+                </article>
+
+                <article class="card">
+                    <span>Limite diário</span>
+                    <strong id="limite-diario">--</strong>
+                    <small>Tempo disponível por funcionário</small>
+                </article>
+
+            </div>
+
+            <div class="painel">
+                <h3>Utilização diária dos funcionários</h3>
+                <p class="subtitulo">
+                    Distribuição dos funcionários ativos
+                </p>
+
+                <div id="grafico-utilizacao"></div>
+            </div>
+
+            <div class="painel">
+                <h3>Sessões abertas</h3>
+
+                <div class="tabela-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Funcionário</th>
+                                <th>Setor</th>
+                                <th>Tempo utilizado</th>
+                                <th>Saldo restante</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="tabela-conectados"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+        <section id="funcionarios" class="pagina" hidden>
+
+            <div class="painel">
+
+                <h3>Funcionários cadastrados</h3><button type="button" id="novo-func">Cadastrar funcionário</button>
+
+                <p class="subtitulo">
+                    Consulte o consumo individual e o saldo disponível.
+                </p>
+
+                <div class="filtros">
+
+                    <input
+                        type="search"
+                        id="busca"
+                        placeholder="Buscar nome ou usuário..."
+                    >
+
+                    <select id="filtro-setor">
+                        <option value="">Todos os setores</option>
+                    </select>
+
+                    <select id="filtro-situacao">
+                        <option value="">Todas as situações</option>
+                        <option value="Sessao aberta">Sessão aberta</option>
+                        <option value="Disponivel">Disponível</option>
+                        <option value="Esgotado">Esgotado</option>
+                        <option value="Nao utilizado">Não utilizado</option>
+                        <option value="Inativo">Inativo</option>
+                    </select>
+
+                </div>
+
+                <p id="total-resultados"></p>
+
+                <div class="tabela-container">
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Funcionário</th>
+                                <th>Usuário</th>
+                                <th>Setor</th>
+                                <th>Utilizado</th>
+                                <th>Saldo</th>
+                                <th>Consumo</th>
+                                <th>Situação</th><th>Ações</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="tabela-funcionarios"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <section id="relatorios" class="pagina" hidden>
+            <div class="painel">
+                <h3>Relatórios históricos</h3>
+                <p class="subtitulo">Período inclusivo, horário de Brasília. Inclui funcionários inativos cadastrados.</p>
+                <form id="form-relatorio" class="filtros">
+                    <label>Data inicial<input type="date" id="rel-inicio" required></label>
+                    <label>Data final<input type="date" id="rel-fim" required></label>
+                    <label>Setor<select id="rel-setor"><option value="">Todos</option></select></label>
+                    <label>Funcionário<select id="rel-usuario"><option value="">Todos</option></select></label>
+                    <button class="acao-rel" type="submit">Consultar</button>
+                    <button class="acao-rel" type="button" id="rel-exportar" disabled>Exportar Excel</button>
+                </form>
+                <p id="rel-mensagem" role="status"></p>
+            </div>
+            <div id="rel-resultado" hidden>
+                <div class="indicadores">
+                    <article class="card"><span>Funcionários que utilizaram</span><strong id="rel-total"></strong></article>
+                    <article class="card"><span>Sessões no período</span><strong id="rel-sessoes"></strong></article>
+                    <article class="card"><span>Consumo total</span><strong id="rel-consumo"></strong></article>
+                    <article class="card"><span>Dias por funcionário com limite atingido</span><strong id="rel-limites"></strong></article>
+                </div>
+                <div class="painel"><h3>Consumo por dia</h3><div id="rel-grafico"></div></div>
+                <div class="painel"><h3>Consumo individual</h3><div class="tabela-container"><table>
+                    <thead><tr><th>Funcionário</th><th>Usuário</th><th>Setor</th><th>Sessões</th><th>Consumo</th><th>Dias no limite</th></tr></thead>
+                    <tbody id="rel-tabela"></tbody>
+                </table></div></div>
+            </div>
+        </section>
+        <section id="infraestrutura" class="pagina" hidden>
+            <div class="cabecalho-secao"><h3>Recursos do servidor Windows</h3><span id="infra-atualizacao" role="status"></span></div>
+            <div id="infra-recursos" class="indicadores"></div>
+            <div class="painel"><h3>Serviços e equipamentos</h3><p class="subtitulo">Último ciclo do supervisor. Dados com mais de 180 segundos são considerados desatualizados.</p>
+                <div class="tabela-container"><table><thead><tr><th>Componente</th><th>Estado</th><th>Detalhes</th><th>Atualizado</th></tr></thead><tbody id="infra-tabela"></tbody></table></div>
+            </div>
+            <div class="painel"><h3>Logs recentes</h3><p class="subtitulo">Até 100 linhas do arquivo atual. Uso exclusivo da TI.</p>
+                <div class="filtros"><select id="infra-log-servico"><option value="api">API Python</option><option value="monitor">Monitor Python</option><option value="supervisor">Supervisor</option></select><button class="acao-rel" id="infra-log-atualizar" type="button">Consultar logs</button></div>
+                <pre id="infra-log" class="infra-log">Selecione um serviço e consulte os logs.</pre>
+            </div>
+        </section>
+        <section id="alertas" class="pagina" hidden>
+            <div class="cabecalho-secao"><h3>Central de Alertas</h3><span id="alert-status" role="status"></span></div>
+            <div class="indicadores">
+                <article class="card"><span>Incidentes ativos</span><strong id="alert-ativos">--</strong></article>
+                <article class="card"><span>Críticos ativos</span><strong id="alert-criticos">--</strong></article>
+                <article class="card"><span>Incidentes resolvidos</span><strong id="alert-resolvidos">--</strong></article>
+                <article class="card"><span>Eventos registrados</span><strong id="alert-eventos">--</strong></article>
+            </div>
+            <div class="painel"><h3>Histórico de incidentes</h3><p class="subtitulo">Indicadores gerais. Filtros aplicados ao histórico pela data de início, horário de Brasília.</p>
+                <div class="filtros">
+                    <label>Componente<select id="alert-componente"><option value="">Todos</option></select></label>
+                    <label>Situação<select id="alert-situacao"><option value="">Todas</option><option>Ativo</option><option>Resolvido</option></select></label>
+                    <label>Gravidade<select id="alert-gravidade"><option value="">Todas</option><option value="Critico">Crítico</option><option value="Atencao">Atenção</option></select></label>
+                    <label>De<input type="date" id="alert-inicio"></label><label>Até<input type="date" id="alert-fim"></label>
+                    <button class="acao-rel" id="alert-exportar" disabled>Exportar Excel</button>
+                </div>
+                <p id="alert-resultado" role="status"></p>
+                <div class="tabela-container"><table><thead><tr><th>Componente</th><th>Gravidade</th><th>Situação</th><th>Início</th><th>Recuperação</th><th>Duração</th><th>Motivo / detalhes</th><th>Reconhecimento</th></tr></thead><tbody id="alert-tabela"></tbody></table></div>
+            </div>
+        </section>
+        <section id="configuracoes" class="pagina" hidden>
+            <h2>Configurações do sistema</h2>
+            <div class="painel"><h3>Controle de acesso</h3><p>Limite diário: <strong id="cfg-limite">--</strong> minutos</p><p>Dispositivos simultâneos: 1</p></div>
+            <div class="painel"><h3>Monitoramento</h3><p>Fiscalização: 15 segundos · Supervisor: 60 segundos · Painel: 15 segundos</p><p class="subtitulo">Intervalos configurados; ciclos podem levar mais tempo.</p></div>
+            <div class="painel"><h3>Backups</h3><p>Backup automático previsto: 23:55 · Retenção: 30 dias</p><button class="acao-rel" id="cfg-backup">Realizar backup agora</button><p id="cfg-backup-status" role="status"></p></div>
+            <div class="painel"><h3>Alterar senha administrativa</h3><form id="cfg-senha" class="filtros"><label>Senha atual<input name="atual" type="password" required maxlength="128" autocomplete="current-password"></label><label>Nova senha<input name="nova" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label><label>Confirmação<input name="confirmacao" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label><button class="acao-rel" type="submit">Alterar senha</button></form></div>
+            <div class="painel"><h3>Auditoria administrativa</h3><p class="subtitulo">Últimas 200 operações de funcionários, sessões, senha e backup manual.</p><button class="acao-rel" id="cfg-atualizar">Atualizar</button><p id="cfg-status" role="status"></p><div class="tabela-container"><table><thead><tr><th>Data</th><th>Usuário</th><th>Ação</th><th>Resultado</th></tr></thead><tbody id="cfg-auditoria"></tbody></table></div></div>
+        </section>
+        <footer>
+            INTERVALO — Painel Administrativo |
+            INTERVALO — TI
+        </footer>
+
+    </main>
+
+<dialog id="gestao-dialog" style="border:1px solid #cbd5e1;border-radius:12px;padding:24px;width:min(420px,85vw)"><form id="gestao-form"><h3 id="gestao-titulo"></h3><div id="gestao-campos"></div><p id="gestao-aviso"></p><button type="submit">Confirmar</button> <button type="button" id="gestao-cancelar">Cancelar</button></form></dialog></body>
+</html>
